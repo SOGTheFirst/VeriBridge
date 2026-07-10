@@ -2,51 +2,46 @@
 
 namespace App\Models;
 
-use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Project extends Model
 {
-    use HasFactory, SoftDeletes;
-
-    protected $table = 'projects';
-
     protected $fillable = [
-        'user_id',
-        'service_id',
-        'uuid',
-        'title',
-        'slug',
-        'description',
-        'location',
-        'status',
-        'start_date',
-        'end_date',
-        'metadata',
+        'user_id', 'subscription_id',
+        'title', 'description', 'location', 'type',
+        'status',       // PENDING | ACTIVE | PAUSED | CLOSED
     ];
 
     protected $casts = [
-        'start_date' => 'date',
-        'end_date' => 'date',
-        'metadata' => 'json',
+        'status' => 'string',
     ];
+
+    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function service(): BelongsTo
+    public function subscription(): BelongsTo
     {
-        return $this->belongsTo(Service::class, 'service_id');
+        return $this->belongsTo(ClientSubscription::class, 'subscription_id');
     }
 
-    public function data(): HasMany
+    public function orders(): HasMany
     {
-        return $this->hasMany(ProjectData::class, 'project_id');
+        return $this->hasMany(VerificationOrder::class, 'project_id');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(VerificationReport::class, 'project_id');
+    }
+
+    public function customStats(): HasMany
+    {
+        return $this->hasMany(ProjectCustomStat::class, 'project_id');
     }
 }

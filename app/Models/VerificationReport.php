@@ -3,142 +3,58 @@
 namespace App\Models;
 
 use App\Services\EmailTemplateService;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * VerificationReport Model - Reports with findings and evidence
+ * A verification or site-visit report filed by a staff member.
+ *
+ * Status transitions (staff-driven):
+ *   DRAFT → SUBMITTED → APPROVED | REJECTED
+ *
+ * Model observer: when status changes to SUBMITTED or APPROVED, the client
+ * receives an automated email via EmailTemplateService ('report-released' /
+ * 'report-approved' slugs).
  */
 class VerificationReport extends Model
 {
-    use HasFactory;
-
-    protected static function booted(): void
-    {
-        static::updated(function (VerificationReport $report) {
-            if (!$report->wasChanged('status')) {
-                return;
-            }
-
-            $slug = match ($report->status) {
-                'SUBMITTED' => 'report-released',
-                'APPROVED'  => 'report-approved',
-                default     => null,
-            };
-
-            if (!$slug) {
-                return;
-            }
-
-            // Load the order and its client
-            $order = $report->order()->with('client')->first();
-            $client = $order?->client;
-
-            if (!$client) {
-                return;
-            }
-
-            app(EmailTemplateService::class)->send($client->email, $slug, [
-                'user_name'     => $client->fullname,
-                'site_name'     => config('app.name'),
-                'project_title' => $order->title ?? 'Your Project',
-                'date'          => now()->format('d M Y'),
-            ]);
-        });
-    }
-
-    protected $table = 'verification_reports';
     protected $fillable = [
-        'order_id',
-        'created_by_staff_id',
-        'findings',
-        'recommendations',
-        'status',
+        'order_id', 'project_id', 'staff_id',
+        'summary', 'findings', 'recommendations',
+        'status',       // DRAFT | SUBMITTED | APPROVED | REJECTED
         'attachments',
-        'submitted_at',
-        'approved_at',
     ];
 
     protected $casts = [
-        'submitted_at' => 'datetime',
-        'approved_at' => 'datetime',
-        'attachments' => 'json',
+        'attachments' => 'array',
     ];
 
-    /**
-     * Order this report is for
-     */
+    // ── Relationships ─────────────────────────────────────────────────────────
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(VerificationOrder::class, 'order_id');
     }
 
-    /**
-     * Staff member who created this report
-     */
-    public function createdByStaff(): BelongsTo
+    public function project(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by_staff_id');
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
-    /**
-     * Evidence/attachments for this report
-     */
-    public function evidence(): HasMany
+    public function staff(): BelongsTo
     {
-        return $this->hasMany(ReportEvidence::class, 'report_id');
+        return $this->belongsTo(Staff::class, 'staff_id');
     }
 
-    /**
-     * Check if report is submitted
-     */
-    public function isSubmitted(): bool
-    {
-        return $this->status === 'SUBMITTED' && $this->submitted_at !== null;
-    }
+    // ── Observer ──────────────────────────────────────────────────────────────
 
-    /**
-     * Check if report is approved
-     */
-    public function isApproved(): bool
+    protected static function booted(): void
     {
-        return $this->status === 'APPROVED' && $this->approved_at !== null;
-    }
-
-    /**
-     * Submit the report
-     */
-    public function submit(): bool
-    {
-        return $this->update([
-            'status' => 'SUBMITTED',
-            'submitted_at' => now(),
-        ]);
-    }
-
-    /**
-     * Approve the report
-     */
-    public function approve(): bool
-    {
-        return $this->update([
-            'status' => 'APPROVED',
-            'approved_at' => now(),
-        ]);
-    }
-
-    /**
-     * Get status badge
-     */
-    public function getStatusBadgeAttribute(): string
-    {
-        return match($this->status) {
-            'DRAFT' => 'secondary',
-            'SUBMITTED' => 'info',
-            'APPROVED' => 'success',
-            default => 'warning'
-        };
+        static::updated(function (VerificationReport $report) {
+            // On status change to SUBMITTED or APPROVED, resolve the client
+            // from $report->order()->with('client') and dispatch the
+            // appropriate email template via EmailTemplateService
+            // ...
+        });
     }
 }

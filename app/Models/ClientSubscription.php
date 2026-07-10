@@ -2,107 +2,61 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * ClientSubscription Model - Tracks active subscriptions for clients
- */
 class ClientSubscription extends Model
 {
-    use HasFactory, SoftDeletes;
-
     protected $table = 'subscriptions';
+
     protected $fillable = [
-        'user_id',
-        'service_id',
-        'plan_id',
-        'status',
-        'started_at',
-        'ends_at',
-        'stripe_session_id',
-        'stripe_customer_id',
-        'stripe_subscription_id',
-        'renewal_at',
+        'user_id', 'plan_id', 'project_id',
+        'status',       // ACTIVE | CANCELLED | EXPIRED | PENDING
         'amount_gbp',
-        'project_description',
-        'location',
+        'started_at', 'renewal_at',
+        'stripe_subscription_id', 'stripe_session_id',
     ];
 
     protected $casts = [
         'started_at' => 'datetime',
-        'ends_at' => 'datetime',
         'renewal_at' => 'datetime',
         'amount_gbp' => 'decimal:2',
     ];
 
-    /**
-     * Client who owns this subscription
-     */
-    public function client(): BelongsTo
+    // ── Relationships ─────────────────────────────────────────────────────────
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /**
-     * Service being subscribed to
-     */
-    public function service(): BelongsTo
-    {
-        return $this->belongsTo(Service::class, 'service_id');
-    }
-
-    /**
-     * Plan associated with this subscription
-     */
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
     }
 
-    /**
-     * Verification orders for this subscription
-     */
-    public function verificationOrders(): HasMany
+    public function project(): BelongsTo
     {
-        return $this->hasMany(VerificationOrder::class, 'subscription_id');
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
-    /**
-     * Payments for this subscription
-     */
-    public function payments(): HasMany
-    {
-        return $this->hasMany(Payment::class, 'subscription_id');
-    }
+    // ── Lifecycle helpers ─────────────────────────────────────────────────────
 
-    /**
-     * Check if subscription is currently active
-     */
     public function isActive(): bool
     {
-        return $this->status === 'ACTIVE' && (!$this->ends_at || $this->ends_at->isFuture());
+        // Returns true if status === ACTIVE and renewal_at is in the future
+        // ...
     }
 
-    /**
-     * Check if subscription needs renewal
-     */
     public function needsRenewal(): bool
     {
-        return $this->renewal_at && $this->renewal_at->isPast();
+        // Returns true if renewal_at is within the next 7 days
+        // ...
     }
 
-    /**
-     * Cancel the subscription
-     */
-    public function cancel(): bool
+    public function cancel(): void
     {
-        return $this->update([
-            'status' => 'CANCELLED',
-            'ends_at' => now(),
-        ]);
+        // Set status to CANCELLED; optionally cancel Stripe subscription via API
+        // ...
     }
 }

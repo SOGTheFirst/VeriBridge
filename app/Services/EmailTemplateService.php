@@ -3,44 +3,41 @@
 namespace App\Services;
 
 use App\Models\EmailTemplate;
-use App\Mail\DynamicMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Transactional email dispatch service.
+ *
+ * Resolves templates by slug from the email_templates DB table,
+ * falling back to hardcoded defaults in EmailTemplate::$defaults.
+ * Replaces shortcodes (e.g. {{user_name}}, {{site_name}}) in subject and body
+ * before dispatching via Laravel Mail.
+ *
+ * Usage:
+ *   app(EmailTemplateService::class)->send($email, 'project-created', [
+ *       'user_name'     => $user->fullname,
+ *       'project_title' => $project->title,
+ *       'site_name'     => config('app.name'),
+ *   ]);
+ */
 class EmailTemplateService
 {
     /**
-     * Send a templated email to one or more addresses.
-     *
-     * @param string|array $to
-     * @param string       $slug  Template slug (e.g. 'welcome', 'password-reset-code')
-     * @param array        $data  Shortcode replacements: ['name' => 'John', ...]
+     * Resolve template, substitute shortcodes, and dispatch email.
      */
-    public function send(string|array $to, string $slug, array $data = []): void
+    public function send(string $to, string $slug, array $vars = []): void
     {
-        try {
-            $template = EmailTemplate::getBySlug($slug);
-            $subject  = $template->replaceShortcodes($data, 'subject');
-            $body     = $template->replaceShortcodes($data, 'body');
-
-            Mail::to($to)->send(new DynamicMail($subject, $body));
-        } catch (\Exception $e) {
-            Log::error("EmailTemplateService: failed sending '{$slug}' email", [
-                'error' => $e->getMessage(),
-                'to'    => $to,
-            ]);
-        }
+        // Fetch template via EmailTemplate::getBySlug($slug)
+        // Replace {{shortcode}} placeholders with $vars values
+        // Send via Mail::html() or Mail::raw()
+        // Log failures without throwing — fire-and-forget
+        // ...
     }
 
-    /**
-     * Render a template and return [subject, body] without sending.
-     */
-    public function render(string $slug, array $data = []): array
+    private function replaceShortcodes(string $text, array $vars): string
     {
-        $template = EmailTemplate::getBySlug($slug);
-        return [
-            'subject' => $template->replaceShortcodes($data, 'subject'),
-            'body'    => $template->replaceShortcodes($data, 'body'),
-        ];
+        // Replace all {{key}} occurrences in $text using $vars map
+        // ...
     }
 }

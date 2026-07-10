@@ -3,87 +3,59 @@
 namespace App\Http\Controllers\Control;
 
 use App\Http\Controllers\Controller;
-use App\Models\FieldTask;
-use App\Models\Invoice;
-use App\Models\Message;
-use App\Models\Organization;
-use App\Models\Permission;
+use App\Models\ClientSubscription;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\VerificationOrder;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Http\Request;
 
+/**
+ * Admin / control-panel management controller.
+ *
+ * Authenticated via the `control` guard with `active` middleware.
+ * Full visibility over clients, projects, orders, and system metrics.
+ */
 class ManagementController extends Controller
 {
-    public function organizations()
+    public function dashboard()
     {
-        $organizations = Schema::hasTable('organizations')
-            ? Organization::with('owner')->latest()->paginate(50)
-            : collect();
-
-        return view('control.organizations.index', compact('organizations'));
+        // Platform-wide KPIs: total clients, active subscriptions, revenue MRR
+        // ...
     }
 
-    public function permissions()
+    public function clients()
     {
-        $permissions = Schema::hasTable('permissions')
-            ? Permission::latest()->paginate(50)
-            : collect();
-
-        return view('control.permissions.index', compact('permissions'));
+        // Paginated client list with subscription status and last activity
+        // ...
     }
 
-    public function fieldTasks()
+    public function showClient(User $user)
     {
-        $tasks = Schema::hasTable('field_tasks')
-            ? FieldTask::with(['organization', 'project', 'assignee'])->latest()->paginate(50)
-            : collect();
-
-        return view('control.field-tasks.index', compact('tasks'));
-    }
-
-    public function messages()
-    {
-        $messages = Schema::hasTable('messages')
-            ? Message::with(['sender', 'recipient'])->latest()->paginate(50)
-            : collect();
-
-        return view('control.messages.index', compact('messages'));
-    }
-
-    public function message(Message $message)
-    {
-        return view('control.messages.show', compact('message'));
-    }
-
-    public function invoices()
-    {
-        $invoices = Schema::hasTable('invoices')
-            ? Invoice::with(['user', 'order'])->latest()->paginate(50)
-            : collect();
-
-        return view('control.invoices.index', compact('invoices'));
-    }
-
-    public function invoice(Invoice $invoice)
-    {
-        return view('control.invoices.show', compact('invoice'));
-    }
-
-    public function users()
-    {
-        $users = Schema::hasTable('users')
-            ? User::latest()->paginate(50)
-            : collect();
-
-        return view('control.users.index', compact('users'));
+        // Client profile with full subscription history and project list
+        // ...
     }
 
     public function orders()
     {
-        $orders = Schema::hasTable('verification_orders')
-            ? VerificationOrder::with(['user', 'service', 'assignedStaff'])->latest()->paginate(50)
-            : collect();
+        // All verification orders across the platform with status filters
+        // ...
+    }
 
-        return view('control.orders.index', compact('orders'));
+    public function settings()
+    {
+        // System settings form (contact details, social links, site URL)
+        // ...
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $request->validate([
+            'site_url'      => 'required|url',
+            'contact_email' => 'required|email',
+            'contact_phone' => 'nullable|string',
+            'address'       => 'nullable|string',
+        ]);
+        // Persist to the Settings model and clear the `site_settings` cache key
+        // ...
     }
 }

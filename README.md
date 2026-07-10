@@ -61,7 +61,8 @@ VeriBridge closes that gap with human verification: a local field agent visits t
 | Email | Laravel Mail, `DynamicMail` mailable, slug-based `EmailTemplate` model with DB + hardcoded fallbacks |
 | Push notifications | Firebase Cloud Messaging via `PushNotificationService` |
 | Two-factor auth | TOTP + recovery codes via `TwoFactorAuthService`, challenge middleware |
-| Frontend | Blade templating, custom CSS design system (no Tailwind), vanilla JS |
+| Frontend | Blade templating, custom CSS design system (no Tailwind), vanilla JavaScript |
+| **Languages** | **PHP 8.2, Blade, JavaScript** |
 | File storage | Laravel Storage (local/S3 compatible) |
 | Queue | Laravel Queues (database driver) |
 
@@ -162,7 +163,7 @@ Each project has a `project_data` table of key–value data points (`ProjectData
 
 ## Database schema
 
-The [`database/migrations`](database/migrations) folder contains the full migration history. Key tables:
+The full application has **19 database tables** across three verticals (Business Oversight, ElderCare Oversight, and platform administration). The [`database/migrations`](database/migrations) folder contains the major structural migrations; additive/incremental migrations are omitted from this excerpt. Key tables:
 
 | Table | Purpose |
 |---|---|
@@ -286,4 +287,4 @@ The code in this repository is shared for portfolio and reference purposes under
 
 ---
 
-Built by **Femi** — [GitHub](https://github.com/devobinna)
+Built by **THE SOG** — [GitHub](https://github.com/SOGTheFirst)
