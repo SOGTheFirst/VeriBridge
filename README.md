@@ -18,6 +18,22 @@ This repo isn't runnable standalone. It's here to show how the system is structu
 
 ---
 
+## Screenshots
+
+| Homepage | Packages |
+|---|---|
+| ![Homepage](screenshots/homepage.png) | ![Packages](screenshots/packages.png) |
+
+| Pricing | Dashboard |
+|---|---|
+| ![Pricing](screenshots/pricing.png) | ![Dashboard](screenshots/dashboard.png) |
+
+| Bridge AI | Contact |
+|---|---|
+| ![Bridge AI](screenshots/bridge-ai.png) | ![Contact](screenshots/contact.png) |
+
+---
+
 ## The problem it solves
 
 Investing money or placing trust in a business or caregiver you can't physically visit is a high-stakes leap of faith. Bank transfers are sent to contractors who may not exist. Elderly relatives are left with carers whose visits are never actually confirmed. Supplier relationships are built on WhatsApp profiles and nothing more.
@@ -163,7 +179,7 @@ Each project has a `project_data` table of key–value data points (`ProjectData
 
 ## Database schema
 
-The full application has **19 database tables** across three verticals (Business Oversight, ElderCare Oversight, and platform administration). The [`database/migrations`](database/migrations) folder contains the major structural migrations; additive/incremental migrations are omitted from this excerpt. Key tables:
+The full application has **32 database tables** across three verticals (Business Oversight, ElderCare Oversight, and platform administration). The [`database/migrations`](database/migrations) folder contains the major structural migrations; additive/incremental migrations are omitted from this excerpt. Key tables:
 
 | Table | Purpose |
 |---|---|
@@ -189,52 +205,78 @@ The full application has **19 database tables** across three verticals (Business
 ## Repository structure
 
 ```
-app/
-├── Http/
-│   ├── Controllers/
-│   │   ├── Ipn/
-│   │   │   └── StripeWebhookController.php      # handles checkout.completed, invoice.paid, subscription events
-│   │   ├── User/
-│   │   │   ├── SubscriptionController.php        # plan checkout, success redirect, cancel
-│   │   │   ├── VerificationOrderController.php   # one-off order booking + payment
-│   │   │   ├── ProjectController.php             # project CRUD, slug generation, active project switching
-│   │   │   └── MainController.php                # dashboard, oversight health score, orders, reports
-│   │   ├── Staff/
-│   │   │   └── StaffController.php               # staff dashboard, assigned orders, reports
-│   │   └── Control/
-│   │       ├── ManagementController.php          # admin list views (users, orders, invoices, …)
-│   │       └── SubscriptionManagementController.php  # manual plan assignment, extend, cancel, reactivate
-│   └── Middleware/
-│       ├── Guard.php                             # multi-guard auth + active project resolution
-│       ├── CheckPlanPermission.php               # feature gate: checks plan.features.permissions
-│       ├── CheckKYC.php                          # optional KYC gate, toggled via settings
-│       ├── RequireTwoFactor.php                  # TOTP challenge enforcement
-│       ├── SingleSession.php                     # one-device-at-a-time enforcement
-│       └── CheckEmailVerification.php            # blocks unverified accounts
-├── Models/
-│   ├── User.php                                  # portal access, plan feature check, relationships
-│   ├── ClientSubscription.php                    # subscription lifecycle + Stripe fields
-│   ├── VerificationOrder.php                     # order lifecycle, latestReport HasOne
-│   ├── VerificationReport.php                    # booted() observer → email on status change
-│   ├── Project.php                               # HasMany ProjectData, UUID routing
-│   ├── SubscriptionPlan.php                      # features JSON, billing cycle
-│   └── EmailTemplate.php                         # getBySlug(), replaceShortcodes(), $defaults fallback
-└── Services/
-    ├── EmailTemplateService.php                  # send() and render() via slug + shortcodes
-    ├── TwoFactorAuthService.php                  # TOTP secret generation, verification, recovery codes
-    └── PushNotificationService.php               # Firebase FCM push notifications
-
-database/
-└── migrations/                                   # full schema history
-
-database/seeders/
-├── VeriBridgeServicesSeeder.php                  # business oversight plans with permission keys
-└── ElderCareSeeder.php                           # eldercare plans (Silver / Gold / Platinum)
-
-routes/
-├── user.php                                      # full client portal route tree (project-scoped, plan-gated)
-├── staff.php                                     # staff portal routes
-└── control.php                                   # admin panel routes
+├── artisan                                       # Laravel CLI entry point
+├── composer.json                                 # dependencies (laravel/framework 11, stripe/stripe-php, …)
+├── .env.example                                  # environment variable template
+│
+├── bootstrap/
+│   └── app.php                                   # single-file wiring: guards, routes, middleware aliases (Laravel 11)
+│
+├── config/
+│   └── auth.php                                  # three-guard definition: user / staff / control
+│
+├── public/
+│   └── index.php                                 # HTTP entry point — boots the application
+│
+├── resources/
+│   └── views/
+│       ├── layout/
+│       │   └── app.blade.php                     # public site layout (home, pricing, contact)
+│       └── main/
+│           ├── layout/
+│           │   └── master.blade.php              # authenticated portal layout (sidebar, header, notifications)
+│           └── user/
+│               └── dashboard.blade.php           # client dashboard — health score, KPI row, activity feed
+│
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Ipn/
+│   │   │   │   └── StripeWebhookController.php      # checkout.completed, invoice.paid, subscription events
+│   │   │   ├── User/
+│   │   │   │   ├── SubscriptionController.php        # plan checkout, success redirect, cancel
+│   │   │   │   ├── VerificationOrderController.php   # one-off order booking + payment
+│   │   │   │   ├── ProjectController.php             # project CRUD, active project switching
+│   │   │   │   └── MainController.php                # dashboard, oversight health score
+│   │   │   ├── Staff/
+│   │   │   │   └── StaffController.php               # assigned orders, report submission
+│   │   │   └── Control/
+│   │   │       ├── ManagementController.php          # admin list views (users, orders, invoices)
+│   │   │       └── SubscriptionManagementController.php  # plan assign, extend, cancel, reactivate
+│   │   └── Middleware/
+│   │       ├── Guard.php                             # multi-guard auth + active project resolution
+│   │       ├── CheckPlanPermission.php               # feature gate: plan.features.permissions
+│   │       ├── CheckKYC.php                          # optional KYC gate, toggled via settings
+│   │       ├── RequireTwoFactor.php                  # TOTP challenge enforcement
+│   │       ├── SingleSession.php                     # one-device-at-a-time enforcement
+│   │       └── CheckEmailVerification.php            # blocks unverified accounts
+│   ├── Models/
+│   │   ├── User.php                                  # portal access, planHasFeature(), relationships
+│   │   ├── ClientSubscription.php                    # subscription lifecycle + Stripe fields
+│   │   ├── VerificationOrder.php                     # order lifecycle, payment relationship
+│   │   ├── VerificationReport.php                    # booted() observer → email on status change
+│   │   ├── Project.php                               # HasMany customStats, reports, orders
+│   │   ├── SubscriptionPlan.php                      # features JSON, billing cycle
+│   │   ├── Payment.php                               # transaction_ref idempotency key
+│   │   ├── Invoice.php                               # billing invoice records
+│   │   └── EmailTemplate.php                         # getBySlug(), $defaults fallback
+│   └── Services/
+│       ├── EmailTemplateService.php                  # send() via slug + shortcode substitution
+│       ├── TwoFactorAuthService.php                  # TOTP generation, verification, recovery codes
+│       └── PushNotificationService.php               # FCM push notifications
+│
+├── database/
+│   ├── migrations/                                   # 9 core structural migrations (32 tables total)
+│   └── seeders/
+│       ├── VeriBridgeServicesSeeder.php              # business oversight plans with permission keys
+│       └── ElderCareSeeder.php                       # eldercare plans (Silver / Gold / Platinum)
+│
+├── routes/
+│   ├── user.php                                      # client portal route tree (plan-gated)
+│   ├── staff.php                                     # staff portal routes
+│   └── control.php                                   # admin panel routes
+│
+└── screenshots/                                      # portfolio screenshots
 ```
 
 ---
